@@ -59,6 +59,14 @@
 <h1 id="titel">Training</h1>
 <p class="zacht" id="warm"></p>
 <main id="lijst"></main>
+<section class="oefening" id="afsluiten">
+  <h2>Hoe was de sessie?</h2>
+  <p class="zacht doel">Vul dit na je laatste set in.</p>
+  <div class="set alleen-reps" style="grid-template-columns: 1fr 1fr;">
+    <label class="veld"><input id="duur" type="text" inputmode="decimal" placeholder="45"><small>min</small></label>
+    <label class="veld"><input id="zwaarte" type="text" inputmode="decimal" placeholder="0-10"><small>zwaarte</small></label>
+  </div>
+</section>
 <p id="uit"></p>
 
 <div id="onder">
@@ -250,7 +258,10 @@ document.getElementById("opslaan").addEventListener("click", () => {
   for (const o of training.o) {
     sets[o.v] = stand[o.v].filter(r => r.ok || r.r !== "").map(r => [getal(r.g), Math.round(getal(r.r))]);
   }
-  const uit = JSON.stringify({ s: training.s, d: training.d, sets });
+  const duur = getal(document.getElementById("duur").value), zwaarte = document.getElementById("zwaarte").value;
+  const pakket = { s: training.s, d: training.d, sets };
+  if (duur > 0 && zwaarte !== "") pakket.b = [duur, getal(zwaarte)];
+  const uit = JSON.stringify(pakket);
   if (tg && tg.initData !== undefined && tg.sendData && tg.platform !== "unknown") tg.sendData(uit);
   else document.getElementById("uit").textContent = "Buiten Telegram geopend; dit zou naar de bot gaan:\n" + uit;
 });
