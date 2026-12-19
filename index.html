@@ -49,6 +49,9 @@
   #rust button { height: 40px; padding: 0 12px; background: var(--kaart); color: var(--tekst); }
   #rust.om .tijd { color: var(--goed); }
   #opslaan { width: 100%; height: 50px; background: var(--accent); color: var(--op-accent); font-weight: 600; }
+  .hoe { background: none; color: var(--accent); padding: 6px 0 0; font-size: 14px; }
+  .uitleg { font-size: 14px; margin: 6px 0 0; }
+  .uitleg a { color: var(--accent); display: inline-block; margin-top: 6px; }
   #uit { white-space: pre-wrap; word-break: break-all; font-size: 12px; color: var(--zacht); }
 </style>
 </head>
@@ -78,6 +81,37 @@ function leesTraining() {
   const bytes = Uint8Array.from(atob(d.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes));
 }
+
+// Uitleg per oefening: algemene techniekpunten, geen persoonlijke gegevens.
+const UITLEG = {
+ "Verspringen": "Voeten op heupbreedte, armen naar achteren zwaaien en licht door de knieën. Spring zo ver mogelijk naar voren en zwaai je armen mee. Land zacht op twee voeten en blijf staan. Elke sprong maximaal, neem tussendoor even de tijd.",
+ "Skater jumps": "Spring zijwaarts van het ene been op het andere, zoals een schaatser. Land op één been met een gebogen knie en houd een tel je balans. Knie blijft boven je voet, niet naar binnen.",
+ "Back squat": "Stang op je bovenrug, voeten iets breder dan je heupen. Adem in, span je buik aan en zak tussen je heupen tot je bovenbenen minstens horizontaal zijn. Knieën volgen je tenen, hakken blijven op de grond. Duw recht omhoog.",
+ "DB bench press": "Lig op de bank met een dumbbell in elke hand naast je borst, voeten plat op de grond. Duw omhoog tot je armen bijna gestrekt zijn en laat gecontroleerd zakken. Schouderbladen naar achteren en naar beneden, ellebogen op ongeveer 45 graden van je lichaam.",
+ "Chest-supported row": "Lig met je borst op een schuine bank, dumbbells hangen recht naar beneden. Trek je ellebogen naar achteren langs je lichaam en knijp je schouderbladen samen. Borst blijft op de bank, niet meezwaaien.",
+ "Hip thrust": "Bovenrug tegen een bank, stang op je heupen, voeten plat op heupbreedte. Duw je heupen omhoog tot je romp horizontaal is en knijp je billen een tel aan. Kin naar je borst, niet hol trekken in je onderrug.",
+ "Lateral raise": "Sta rechtop met een dumbbell in elke hand. Til je armen zijwaarts tot schouderhoogte met een lichte buiging in je ellebogen. Laat langzaam zakken. Niet zwaaien en je schouders niet optrekken.",
+ "Triceps pushdown": "Sta voor de kabel, ellebogen tegen je zij. Duw het touw of de stang naar beneden tot je armen gestrekt zijn en kom langzaam terug. Alleen je onderarmen bewegen.",
+ "DB curl": "Sta rechtop, dumbbells naast je lichaam, handpalmen naar voren. Buig je ellebogen en breng de gewichten naar je schouders. Ellebogen blijven naast je lichaam, laat langzaam zakken en zwaai niet mee.",
+ "Box jump of sprong uit stand": "Sta voor een stevige box. Zwaai je armen, spring met twee voeten af en land zacht met je hele voet op de box. Kom rechtop en stap rustig terug naar beneden, spring niet terug. Zonder box: spring zo hoog mogelijk uit stand.",
+ "Med ball worp met rotatie": "Sta zijwaarts naast een muur met de bal op je heup aan de kant van de muur af. Draai explosief vanuit je heupen en gooi de bal hard tegen de muur. De kracht komt uit je benen en heupen, je armen volgen.",
+ "Trap bar deadlift": "Sta in het midden van de trap bar, voeten op heupbreedte. Buig door heupen en knieën, pak de grepen, rug recht en borst vooruit. Duw de grond weg en kom recht omhoog. Laat gecontroleerd zakken, de rug blijft de hele tijd recht.",
+ "Standing shoulder press": "Stang op je sleutelbeenderen, handen net buiten je schouders, billen en buik aangespannen. Duw recht omhoog tot je armen gestrekt zijn en je hoofd tussen je armen staat. Niet achterover leunen.",
+ "Chin-ups": "Hang aan de stang met je handpalmen naar je toe, handen op schouderbreedte. Trek jezelf omhoog tot je kin boven de stang is en zak gecontroleerd tot je armen gestrekt zijn. Niet schoppen of zwaaien.",
+ "Bulgarian split squat": "Achterste voet op een bank, voorste voet een grote stap ervoor, dumbbells naast je lichaam. Zak recht naar beneden tot je voorste bovenbeen horizontaal is en duw omhoog via je voorste hak. Knie volgt je tenen, romp licht voorover.",
+ "Cable woodchop": "Sta zijwaarts naast de kabel, katrol hoog. Pak de greep met twee handen en trek hem diagonaal naar beneden langs je lichaam naar de andere heup. Draai vanuit je romp, armen blijven bijna gestrekt, heupen blijven recht.",
+ "Suitcase carry": "Pak één zware dumbbell in één hand, als een koffer. Loop rustig de afstand en blijf kaarsrecht: niet naar de zijkant hangen. Schouders gelijk, buik aangespannen. Wissel daarna van hand.",
+ "Hanging knee raise": "Hang aan de stang met gestrekte armen. Trek je knieën rustig op tot boven je heupen en kantel je bekken mee. Laat langzaam zakken. Niet zwaaien.",
+ "Pogo-sprongetjes": "Kleine snelle sprongetjes op de plaats met bijna gestrekte benen. De veer komt uit je enkels: zo kort mogelijk op de grond, tenen omhoog in de lucht. Blijf lang en rechtop.",
+ "Split jumps": "Begin in een uitvalspas. Spring recht omhoog, wissel in de lucht van been en land zacht in de uitvalspas met het andere been voor. Romp rechtop, voorste knie boven je voet.",
+ "Front squat of leg press": "Front squat: stang voor op je schouders, ellebogen hoog, romp rechtop, zak diep en duw omhoog. Leg press: voeten op schouderbreedte op de plaat, laat zakken tot je knieën ongeveer 90 graden zijn, duw uit zonder je knieën op slot te zetten. Onderrug blijft tegen de leuning.",
+ "Landmine press één arm": "Eén uiteinde van de stang staat vast in de hoek of houder. Pak het andere uiteinde met één hand bij je schouder, voeten in een lichte spreidstand. Duw schuin omhoog en naar voren tot je arm gestrekt is. Romp stil, niet meedraaien.",
+ "Seated cable row": "Zit rechtop met licht gebogen knieën en pak de greep. Trek naar je navel, ellebogen langs je lichaam, schouderbladen samen. Laat gecontroleerd terugkomen. Romp blijft stil, niet achterover hangen.",
+ "Single-leg Romanian deadlift": "Sta op één been met een lichte buiging in je knie, dumbbells voor je lichaam. Scharnier vanuit je heup: romp naar voren, vrije been recht naar achteren, rug recht. Zak tot je de spanning achter in je bovenbeen voelt en kom terug. Heupen blijven recht naar de grond wijzen.",
+ "Cable crunch": "Kniel voor de hoge katrol en houd het touw naast je hoofd. Rol je romp op en breng je ellebogen richting je knieën. Je heupen blijven op hun plek: de beweging komt uit je buik, niet uit je armen.",
+ "Incline DB curl": "Zit op een schuine bank van ongeveer 60 graden, armen hangen recht naar beneden. Buig je ellebogen en breng de dumbbells omhoog. Ellebogen blijven achter je lichaam wijzen, laat helemaal en langzaam zakken.",
+ "Overhead triceps extension": "Houd één dumbbell met twee handen boven je hoofd. Laat hem achter je hoofd zakken door je ellebogen te buigen en strek weer uit. Ellebogen wijzen naar voren en blijven smal, bovenarmen bewegen niet."
+};
 
 let training = null;
 try { training = leesTraining(); } catch (fout) { training = null; }
@@ -127,6 +161,16 @@ function veld(waarde, hint, eenheid, bijWijziging) {
 function kaart(o) {
   const k = el("section", "oefening");
   k.append(el("h2", "", `${o.v}  ${o.naam}`), el("p", "zacht doel", `${o.n} sets van ${o.reps}` + (o.extra ? ` · ${o.extra}` : "")));
+  const hoe = el("button", "hoe", "Hoe doe ik dit?");
+  const uitleg = el("div", "uitleg");
+  uitleg.hidden = true;
+  if (UITLEG[o.naam]) uitleg.append(el("div", "", UITLEG[o.naam]));
+  const video = el("a", "", "Zoek een video van deze oefening");
+  video.href = "https://www.youtube.com/results?search_query=" + encodeURIComponent(o.naam + " technique");
+  video.addEventListener("click", e => { if (tg && tg.openLink) { e.preventDefault(); tg.openLink(video.href); } });
+  uitleg.append(video);
+  hoe.addEventListener("click", () => { uitleg.hidden = !uitleg.hidden; });
+  k.append(hoe, uitleg);
   const regels = [];
   if (o.vorige) regels.push("Vorige keer: " + o.vorige);
   if (o.advies) regels.push("Advies: " + o.advies);
