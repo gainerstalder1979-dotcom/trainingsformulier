@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Training</title>
+<!-- Het trainingsformulier dat binnen Telegram opent. In deze pagina staan geen gegevens:
+     de bot geeft de training van de dag mee in het adres (?d=...) en krijgt de ingevulde sets terug. -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #17212b);
+    --kaart: var(--tg-theme-secondary-bg-color, #232e3c);
+    --tekst: var(--tg-theme-text-color, #f5f5f5);
+    --zacht: var(--tg-theme-hint-color, #8a99a8);
+    --accent: var(--tg-theme-button-color, #2ea6ff);
+    --op-accent: var(--tg-theme-button-text-color, #ffffff);
+    --goed: #3fb16b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px 12px 150px; background: var(--bg); color: var(--tekst);
+         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .zacht { color: var(--zacht); font-size: 14px; margin: 0; }
+  .oefening { background: var(--kaart); border-radius: 14px; padding: 14px; margin-top: 12px; }
+  .oefening.klaar { opacity: .65; }
+  .oefening h2 { font-size: 17px; margin: 0; }
+  .oefening .doel { margin: 2px 0 0; }
+  .oefening .advies { margin: 6px 0 10px; font-size: 14px; }
+  .set { display: grid; grid-template-columns: 44px 1fr 1fr 52px; gap: 8px; align-items: center; margin-top: 8px; }
+  .set.alleen-reps { grid-template-columns: 44px 1fr 52px; }
+  .set span { color: var(--zacht); font-size: 14px; }
+  label.veld { position: relative; display: block; }
+  label.veld small { position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+                     color: var(--zacht); font-size: 12px; pointer-events: none; }
+  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid transparent; background: var(--bg);
+          color: var(--tekst); font-size: 18px; padding: 0 44px 0 12px; }
+  input:focus { outline: none; border-color: var(--accent); }
+  input::placeholder { color: var(--zacht); opacity: .7; }
+  button { font: inherit; border: 0; border-radius: 10px; cursor: pointer; }
+  .vink { height: 46px; background: var(--bg); color: var(--zacht); font-size: 20px; }
+  .vink.aan { background: var(--goed); color: #fff; }
+  #onder { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+           background: var(--bg); border-top: 1px solid var(--kaart); }
+  #rust { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  #rust[hidden] { display: none; }
+  #rust .tijd { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 78px; }
+  #rust .label { flex: 1; color: var(--zacht); font-size: 14px; }
+  #rust button { height: 40px; padding: 0 12px; background: var(--kaart); color: var(--tekst); }
+  #rust.om .tijd { color: var(--goed); }
+  #opslaan { width: 100%; height: 50px; background: var(--accent); color: var(--op-accent); font-weight: 600; }
+  #uit { white-space: pre-wrap; word-break: break-all; font-size: 12px; color: var(--zacht); }
+</style>
+</head>
+<body>
+<h1 id="titel">Training</h1>
+<p class="zacht" id="warm"></p>
+<main id="lijst"></main>
+<p id="uit"></p>
+
+<div id="onder">
+  <div id="rust" hidden>
+    <span class="tijd" id="rust-tijd"></span>
+    <span class="label" id="rust-label">rust</span>
+    <button id="rust-meer">+30 s</button>
+    <button id="rust-stop">Stop</button>
+  </div>
+  <button id="opslaan">Training opslaan</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+function leesTraining() {
+  const d = new URLSearchParams(location.search).get("d");
+  if (!d) return null;
+  const bytes = Uint8Array.from(atob(d.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+let training = null;
+try { training = leesTraining(); } catch (fout) { training = null; }
+const sleutel = training ? `training:${training.d}:${training.s}` : "";
+let stand = {};  // per oefening (volgorde): lijst van {g, r, ok}
+
+function bewaar() { try { localStorage.setItem(sleutel, JSON.stringify(stand)); } catch (fout) {} }
+
+function begin() {
+  if (!training) {
+    document.getElementById("titel").textContent = "Geen training gevonden";
+    document.getElementById("warm").textContent = "Open het formulier via de knop in de chat met je coach.";
+    document.getElementById("onder").hidden = true;
+    return;
+  }
+  try { stand = JSON.parse(localStorage.getItem(sleutel)) || {}; } catch (fout) { stand = {}; }
+  for (const o of training.o) {
+    if (!Array.isArray(stand[o.v]) || stand[o.v].length !== o.n) {
+      stand[o.v] = Array.from({ length: o.n }, (_, i) => {
+        const al = (o.al || [])[i];
+        return al ? { g: String(al[0] || "").replace(".", ","), r: String(al[1]), ok: true } : { g: "", r: "", ok: false };
+      });
+    }
+  }
+  document.getElementById("titel").textContent = training.t;
+  document.getElementById("warm").textContent = "Warming-up: " + training.w;
+  const lijst = document.getElementById("lijst");
+  for (const o of training.o) lijst.appendChild(kaart(o));
+}
+
+function el(soort, klasse, tekst) {
+  const e = document.createElement(soort);
+  if (klasse) e.className = klasse;
+  if (tekst !== undefined) e.textContent = tekst;
+  return e;
+}
+
+function veld(waarde, hint, eenheid, bijWijziging) {
+  const l = el("label", "veld");
+  const i = el("input");
+  i.type = "text"; i.inputMode = "decimal"; i.value = waarde; i.placeholder = hint;
+  i.addEventListener("input", () => bijWijziging(i.value));
+  l.append(i, el("small", "", eenheid));
+  return [l, i];
+}
+
+function kaart(o) {
+  const k = el("section", "oefening");
+  k.append(el("h2", "", `${o.v}  ${o.naam}`), el("p", "zacht doel", `${o.n} sets van ${o.reps}` + (o.extra ? ` · ${o.extra}` : "")));
+  const regels = [];
+  if (o.vorige) regels.push("Vorige keer: " + o.vorige);
+  if (o.advies) regels.push("Advies: " + o.advies);
+  const advies = el("p", "advies");
+  advies.innerText = regels.join("\n");
+  k.append(advies);
+
+  const rijen = stand[o.v];
+  const bijwerken = () => k.classList.toggle("klaar", rijen.every(r => r.ok));
+  rijen.forEach((rij, i) => {
+    const regel = el("div", "set" + (o.g === null ? " alleen-reps" : ""));
+    regel.append(el("span", "", `Set ${i + 1}`));
+    let gVeld = null;
+    if (o.g !== null) {
+      const [l, inp] = veld(rij.g, o.g ? String(o.g).replace(".", ",") : "", o.e === "kg per hand" ? "kg/hand" : "kg",
+                            v => { rij.g = v; bewaar(); });
+      gVeld = inp; regel.append(l);
+    }
+    const [lr, rVeld] = veld(rij.r, String(o.r || ""), "reps", v => { rij.r = v; bewaar(); });
+    regel.append(lr);
+    const vink = el("button", "vink" + (rij.ok ? " aan" : ""), "✓");
+    vink.addEventListener("click", () => {
+      rij.ok = !rij.ok;
+      if (rij.ok) {
+        // Leeg gelaten = gegaan zoals gepland: neem het gewicht van de vorige set of het advies, en het doel voor de reps.
+        if (gVeld && !rij.g) { rij.g = (i > 0 && rijen[i - 1].g) || (o.g ? String(o.g).replace(".", ",") : ""); gVeld.value = rij.g; }
+        if (!rij.r && o.r) { rij.r = String(o.r); rVeld.value = rij.r; }
+        if (o.rust) startRust(o.rust, o.naam);
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+      }
+      vink.classList.toggle("aan", rij.ok);
+      bijwerken(); bewaar();
+    });
+    regel.append(vink);
+    k.append(regel);
+  });
+  bijwerken();
+  return k;
+}
+
+// ---------- rusttimer ----------
+let eind = 0, tik = null;
+const balk = document.getElementById("rust");
+
+function toonRust() {
+  const over = Math.max(0, Math.round((eind - Date.now()) / 1000));
+  document.getElementById("rust-tijd").textContent = `${Math.floor(over / 60)}:${String(over % 60).padStart(2, "0")}`;
+  if (over === 0) {
+    clearInterval(tik); tik = null;
+    balk.classList.add("om");
+    document.getElementById("rust-label").textContent = "Rust voorbij";
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+  }
+}
+
+function startRust(seconden, naam) {
+  eind = Date.now() + seconden * 1000;
+  balk.hidden = false; balk.classList.remove("om");
+  document.getElementById("rust-label").textContent = "rust na " + naam;
+  clearInterval(tik); tik = setInterval(toonRust, 250); toonRust();
+}
+
+document.getElementById("rust-meer").addEventListener("click", () => {
+  eind = Math.max(eind, Date.now()) + 30000;
+  balk.classList.remove("om");
+  document.getElementById("rust-label").textContent = "rust";
+  clearInterval(tik); tik = setInterval(toonRust, 250); toonRust();
+});
+document.getElementById("rust-stop").addEventListener("click", () => { clearInterval(tik); tik = null; balk.hidden = true; });
+
+// ---------- opslaan ----------
+function getal(tekst) { const g = parseFloat(String(tekst).replace(",", ".")); return isFinite(g) ? g : 0; }
+
+document.getElementById("opslaan").addEventListener("click", () => {
+  const sets = {};
+  for (const o of training.o) {
+    sets[o.v] = stand[o.v].filter(r => r.ok || r.r !== "").map(r => [getal(r.g), Math.round(getal(r.r))]);
+  }
+  const uit = JSON.stringify({ s: training.s, d: training.d, sets });
+  if (tg && tg.initData !== undefined && tg.sendData && tg.platform !== "unknown") tg.sendData(uit);
+  else document.getElementById("uit").textContent = "Buiten Telegram geopend; dit zou naar de bot gaan:\n" + uit;
+});
+
+begin();
+</script>
+</body>
+</html>
