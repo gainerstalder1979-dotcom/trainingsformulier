@@ -3,60 +3,91 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Training</title>
+<title>Aurel</title>
 <!-- Het trainingsformulier dat binnen Telegram opent. In deze pagina staan geen gegevens:
      de bot geeft de training van de dag mee in het adres (?d=...) en krijgt de ingevulde sets terug. -->
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+  /* Aurel: diep zwartgroen, gebroken wit, geborsteld goud. Vaste huisstijl, los van het Telegram-thema. */
   :root {
-    --bg: var(--tg-theme-bg-color, #17212b);
-    --kaart: var(--tg-theme-secondary-bg-color, #232e3c);
-    --tekst: var(--tg-theme-text-color, #f5f5f5);
-    --zacht: var(--tg-theme-hint-color, #8a99a8);
-    --accent: var(--tg-theme-button-color, #2ea6ff);
-    --op-accent: var(--tg-theme-button-text-color, #ffffff);
-    --goed: #3fb16b;
+    --bg: #0c1512;
+    --kaart: #14211c;
+    --veld: #0a110f;
+    --lijn: #24362e;
+    --tekst: #efe9dc;
+    --zacht: #8e9a90;
+    --goud: #c8a55a;
+    --op-goud: #14110a;
+    --groen: #6fae84;
+    --oranje: #d39a4a;
+    --rood: #c4614f;
+    --schreef: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px 12px 150px; background: var(--bg); color: var(--tekst);
-         font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
+  body { margin: 0; padding: 18px 14px 170px; background: var(--bg); color: var(--tekst);
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: baseline;
+           padding-bottom: 12px; border-bottom: 1px solid var(--lijn); }
+  .merk { font-family: var(--schreef); font-size: 15px; letter-spacing: .32em; color: var(--goud); }
+  .tel { font-size: 12px; letter-spacing: .14em; color: var(--zacht); font-variant-numeric: tabular-nums; }
+  h1 { font-family: var(--schreef); font-weight: 500; font-size: 30px; line-height: 1.15; margin: 18px 0 4px; }
   .zacht { color: var(--zacht); font-size: 14px; margin: 0; }
-  .oefening { background: var(--kaart); border-radius: 14px; padding: 14px; margin-top: 12px; }
-  .oefening.klaar { opacity: .65; }
-  .oefening h2 { font-size: 17px; margin: 0; }
-  .oefening .doel { margin: 2px 0 0; }
-  .oefening .advies { margin: 6px 0 10px; font-size: 14px; }
-  .set { display: grid; grid-template-columns: 44px 1fr 1fr 52px; gap: 8px; align-items: center; margin-top: 8px; }
-  .set.alleen-reps { grid-template-columns: 44px 1fr 52px; }
-  .set span { color: var(--zacht); font-size: 14px; }
+  #stand { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px;
+           border: 1px solid var(--lijn); border-radius: 12px; font-size: 14px; }
+  #stand[hidden] { display: none; }
+  #stand i { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--groen); }
+  #stand.oranje i { background: var(--oranje); }
+  #stand.rood i { background: var(--rood); }
+  #stand b { display: block; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; }
+  .kop { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--zacht); margin: 18px 0 0; }
+  .oefening { background: var(--kaart); border: 1px solid var(--lijn); border-radius: 14px; padding: 16px 14px; margin-top: 12px; }
+  .oefening.klaar { opacity: .55; }
+  .oefening h2 { font-family: var(--schreef); font-weight: 500; font-size: 20px; margin: 0; }
+  .oefening h2 em { font-style: normal; color: var(--goud); font-size: 13px; letter-spacing: .1em; margin-right: 10px;
+                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .oefening .doel { margin: 3px 0 0; }
+  .oefening .advies { margin: 8px 0 12px; font-size: 14px; }
+  .set { display: grid; grid-template-columns: 34px 1fr 1fr 50px; gap: 8px; align-items: center; margin-top: 8px; }
+  .set.alleen-reps { grid-template-columns: 34px 1fr 50px; }
+  .set span { color: var(--zacht); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .set.hoofd { margin-top: 0; padding-bottom: 6px; border-bottom: 1px solid var(--lijn); }
+  .set.hoofd span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+  .set.hoofd span:last-child { text-align: center; }
   label.veld { position: relative; display: block; }
   label.veld small { position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
                      color: var(--zacht); font-size: 12px; pointer-events: none; }
-  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid transparent; background: var(--bg);
-          color: var(--tekst); font-size: 18px; padding: 0 44px 0 12px; }
-  input:focus { outline: none; border-color: var(--accent); }
-  input::placeholder { color: var(--zacht); opacity: .7; }
+  input { width: 100%; height: 46px; border-radius: 10px; border: 1px solid var(--lijn); background: var(--veld);
+          color: var(--tekst); font-size: 18px; padding: 0 12px; font-variant-numeric: tabular-nums; }
+  #afsluiten input { padding-right: 64px; }
+  input:focus { outline: none; border-color: var(--goud); }
+  input::placeholder { color: var(--zacht); opacity: .6; }
   button { font: inherit; border: 0; border-radius: 10px; cursor: pointer; }
-  .vink { height: 46px; background: var(--bg); color: var(--zacht); font-size: 20px; }
-  .vink.aan { background: var(--goed); color: #fff; }
-  #onder { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-           background: var(--bg); border-top: 1px solid var(--kaart); }
-  #rust { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .vink { height: 46px; background: var(--veld); border: 1px solid var(--lijn); color: var(--zacht); font-size: 20px; }
+  .vink.aan { background: var(--goud); border-color: var(--goud); color: var(--op-goud); }
+  #onder { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+           background: var(--bg); border-top: 1px solid var(--lijn); }
+  #rust { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
   #rust[hidden] { display: none; }
-  #rust .tijd { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 78px; }
-  #rust .label { flex: 1; color: var(--zacht); font-size: 14px; }
-  #rust button { height: 40px; padding: 0 12px; background: var(--kaart); color: var(--tekst); }
-  #rust.om .tijd { color: var(--goed); }
-  #opslaan { width: 100%; height: 50px; background: var(--accent); color: var(--op-accent); font-weight: 600; }
-  .hoe { background: none; color: var(--accent); padding: 6px 0 0; font-size: 14px; }
+  #rust .klok { flex: 1; min-width: 0; }
+  #rust .tijd { display: block; font-family: var(--schreef); font-size: 44px; line-height: 1; color: var(--goud);
+                font-variant-numeric: tabular-nums; }
+  #rust .label { display: block; margin-top: 4px; color: var(--zacht); font-size: 11px; letter-spacing: .14em;
+                 text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rust button { height: 42px; padding: 0 14px; background: none; border: 1px solid var(--lijn); color: var(--tekst); }
+  #rust.om .tijd { color: var(--groen); }
+  #opslaan { width: 100%; height: 52px; background: var(--goud); color: var(--op-goud); font-weight: 600; letter-spacing: .04em; }
+  .hoe { background: none; color: var(--goud); padding: 8px 0 0; font-size: 14px; }
   .uitleg { font-size: 14px; margin: 6px 0 0; }
-  .uitleg a { color: var(--accent); display: inline-block; margin-top: 6px; }
+  .uitleg a { color: var(--goud); display: inline-block; margin-top: 6px; }
   #uit { white-space: pre-wrap; word-break: break-all; font-size: 12px; color: var(--zacht); }
 </style>
 </head>
 <body>
+<header><span class="merk">AUREL</span><span class="tel" id="tel"></span></header>
 <h1 id="titel">Training</h1>
+<p class="zacht" id="onderkop"></p>
+<div id="stand" hidden><i></i><div><b id="stand-kop"></b><span id="stand-tekst"></span></div></div>
+<p class="kop" id="warm-kop">Warming-up</p>
 <p class="zacht" id="warm"></p>
 <main id="lijst"></main>
 <section class="oefening" id="afsluiten">
@@ -71,8 +102,7 @@
 
 <div id="onder">
   <div id="rust" hidden>
-    <span class="tijd" id="rust-tijd"></span>
-    <span class="label" id="rust-label">rust</span>
+    <div class="klok"><span class="tijd" id="rust-tijd"></span><span class="label" id="rust-label">rust</span></div>
     <button id="rust-meer">+30 s</button>
     <button id="rust-stop">Stop</button>
   </div>
@@ -81,7 +111,10 @@
 
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) {
+  tg.ready(); tg.expand();
+  try { tg.setHeaderColor("#0c1512"); tg.setBackgroundColor("#0c1512"); } catch (fout) {}
+}
 
 function leesTraining() {
   const d = new URLSearchParams(location.search).get("d");
@@ -132,8 +165,8 @@ function bewaar() { try { localStorage.setItem(sleutel, JSON.stringify(stand)); 
 function begin() {
   if (!training) {
     document.getElementById("titel").textContent = "Geen training gevonden";
-    document.getElementById("warm").textContent = "Open het formulier via de knop in de chat met je coach.";
-    document.getElementById("onder").hidden = true;
+    document.getElementById("onderkop").textContent = "Open het formulier via de knop in de chat met je coach.";
+    for (const id of ["onder", "warm-kop", "afsluiten"]) document.getElementById(id).hidden = true;
     return;
   }
   try { stand = JSON.parse(localStorage.getItem(sleutel)) || {}; } catch (fout) { stand = {}; }
@@ -145,8 +178,18 @@ function begin() {
       });
     }
   }
-  document.getElementById("titel").textContent = training.t;
-  document.getElementById("warm").textContent = "Warming-up: " + training.w;
+  // t is "naam · fase x": de naam groot, de rest eronder.
+  const [naam, ...rest] = training.t.split(" · ");
+  document.getElementById("titel").textContent = naam;
+  document.getElementById("onderkop").textContent = [training.wk ? "Week " + training.wk : "", ...rest, training.o.length + " oefeningen"].filter(Boolean).join(" · ");
+  if (training.wk) document.getElementById("tel").textContent = "WEEK " + String(training.wk).padStart(2, "0");
+  if (training.h) {  // stoplicht van de check-in van vandaag
+    const s = document.getElementById("stand");
+    s.hidden = false; s.className = training.h.k;
+    document.getElementById("stand-kop").textContent = training.h.k;
+    document.getElementById("stand-tekst").textContent = training.h.a || "Training volgens schema.";
+  }
+  document.getElementById("warm").textContent = training.w;
   const lijst = document.getElementById("lijst");
   for (const o of training.o) lijst.appendChild(kaart(o));
 }
@@ -163,13 +206,16 @@ function veld(waarde, hint, eenheid, bijWijziging) {
   const i = el("input");
   i.type = "text"; i.inputMode = "decimal"; i.value = waarde; i.placeholder = hint;
   i.addEventListener("input", () => bijWijziging(i.value));
-  l.append(i, el("small", "", eenheid));
+  l.append(i);
+  if (eenheid) l.append(el("small", "", eenheid));
   return [l, i];
 }
 
 function kaart(o) {
   const k = el("section", "oefening");
-  k.append(el("h2", "", `${o.v}  ${o.naam}`), el("p", "zacht doel", `${o.n} sets van ${o.reps}` + (o.extra ? ` · ${o.extra}` : "")));
+  const h2 = el("h2");
+  h2.append(el("em", "", String(o.v).padStart(2, "0")), o.naam);
+  k.append(h2, el("p", "zacht doel", `${o.n} sets van ${o.reps}` + (o.extra ? ` · ${o.extra}` : "")));
   const hoe = el("button", "hoe", "Hoe doe ik dit?");
   const uitleg = el("div", "uitleg");
   uitleg.hidden = true;
@@ -188,17 +234,22 @@ function kaart(o) {
   k.append(advies);
 
   const rijen = stand[o.v];
+  const hoofd = el("div", "set hoofd" + (o.g === null ? " alleen-reps" : ""));
+  hoofd.append(el("span", "", "Set"));
+  if (o.g !== null) hoofd.append(el("span", "", o.e === "kg per hand" ? "Kg per hand" : "Kg"));
+  hoofd.append(el("span", "", "Reps"), el("span", "", "✓"));
+  k.append(hoofd);
   const bijwerken = () => k.classList.toggle("klaar", rijen.every(r => r.ok));
   rijen.forEach((rij, i) => {
     const regel = el("div", "set" + (o.g === null ? " alleen-reps" : ""));
-    regel.append(el("span", "", `Set ${i + 1}`));
+    regel.append(el("span", "", String(i + 1)));
     let gVeld = null;
     if (o.g !== null) {
-      const [l, inp] = veld(rij.g, o.g ? String(o.g).replace(".", ",") : "", o.e === "kg per hand" ? "kg/hand" : "kg",
+      const [l, inp] = veld(rij.g, o.g ? String(o.g).replace(".", ",") : "", "",
                             v => { rij.g = v; bewaar(); });
       gVeld = inp; regel.append(l);
     }
-    const [lr, rVeld] = veld(rij.r, String(o.r || ""), "reps", v => { rij.r = v; bewaar(); });
+    const [lr, rVeld] = veld(rij.r, String(o.r || ""), "", v => { rij.r = v; bewaar(); });
     regel.append(lr);
     const vink = el("button", "vink" + (rij.ok ? " aan" : ""), "✓");
     vink.addEventListener("click", () => {
