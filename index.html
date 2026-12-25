@@ -76,6 +76,10 @@
   #rust button { height: 42px; padding: 0 14px; background: none; border: 1px solid var(--lijn); color: var(--tekst); }
   #rust.om .tijd { color: var(--groen); }
   #opslaan { width: 100%; height: 52px; background: var(--goud); color: var(--op-goud); font-weight: 600; letter-spacing: .04em; }
+  .notitie { margin-top: 12px; }
+  .notitie input { height: 42px; font-size: 15px; }
+  .eerder { margin: 10px 0 0; padding: 8px 10px; border-left: 2px solid var(--goud); font-size: 14px; color: var(--tekst); }
+  .eerder small { display: block; color: var(--zacht); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
   .hoe { background: none; color: var(--goud); padding: 8px 0 0; font-size: 14px; }
   .uitleg { font-size: 14px; margin: 6px 0 0; }
   .uitleg a { color: var(--goud); display: inline-block; margin-top: 6px; }
@@ -233,6 +237,11 @@ function kaart(o) {
   advies.innerText = regels.join("\n");
   k.append(advies);
 
+  if (o.nt || o.f) {  // wat je eerder bij deze oefening noteerde, bijvoorbeeld in een andere sportschool
+    const eerder = el("p", "eerder");
+    eerder.append(el("small", "", "Je aantekening"), [o.nt, o.f ? `${o.f} foto${o.f > 1 ? "'s" : ""} in de chat: /notitie` : ""].filter(Boolean).join(" · "));
+    k.append(eerder);
+  }
   const rijen = stand[o.v];
   const hoofd = el("div", "set hoofd" + (o.g === null ? " alleen-reps" : ""));
   hoofd.append(el("span", "", "Set"));
@@ -267,6 +276,13 @@ function kaart(o) {
     regel.append(vink);
     k.append(regel);
   });
+  const nt = el("input");
+  nt.type = "text"; nt.maxLength = 200; nt.placeholder = "Aantekening: apparaat, instelling, gewicht hier";
+  nt.value = (stand.nt || {})[o.v] || "";
+  nt.addEventListener("input", () => { stand.nt = stand.nt || {}; stand.nt[o.v] = nt.value; bewaar(); });
+  const vak = el("div", "notitie");
+  vak.append(nt);
+  k.append(vak);
   bijwerken();
   return k;
 }
@@ -312,7 +328,14 @@ document.getElementById("opslaan").addEventListener("click", () => {
   const duur = getal(document.getElementById("duur").value), zwaarte = document.getElementById("zwaarte").value;
   const pakket = { s: training.s, d: training.d, sets };
   if (duur > 0 && zwaarte !== "") pakket.b = [duur, getal(zwaarte)];
+  const n = {};
+  for (const o of training.o) { const tekst = ((stand.nt || {})[o.v] || "").trim(); if (tekst) n[o.v] = tekst; }
+  if (Object.keys(n).length) pakket.n = n;
   const uit = JSON.stringify(pakket);
+  if (new TextEncoder().encode(uit).length > 4000) {  // Telegram neemt niet meer dan 4096 tekens aan
+    document.getElementById("uit").textContent = "Je aantekeningen zijn samen te lang om te versturen. Kort er een paar in en tik opnieuw op Training opslaan.";
+    return;
+  }
   if (tg && tg.initData !== undefined && tg.sendData && tg.platform !== "unknown") tg.sendData(uit);
   else document.getElementById("uit").textContent = "Buiten Telegram geopend; dit zou naar de bot gaan:\n" + uit;
 });
